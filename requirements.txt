@@ -1,0 +1,10 @@
+# ImageStudio — remote APIs only (OpenRouter + Hugging Face)
+
+flask>=3.0,<4
+flask-sqlalchemy>=3.1,<4
+gunicorn>=22.0,<24
+python-dotenv>=1.0
+huggingface_hub>=0.34,<1.0
+gradio_client>=1.0,<3
+pillow>=10
+requests>=2.32
