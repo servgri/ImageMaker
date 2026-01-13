@@ -1,0 +1,200 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  body {
+    @apply bg-base text-white font-sans antialiased;
+  }
+}
+
+@layer components {
+  .btn-primary {
+    @apply px-4 py-2.5 border border-neon-magenta text-white rounded-xl
+           hover:shadow-neon-magenta transition-all duration-200
+           disabled:opacity-40 disabled:cursor-not-allowed
+           focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neon-cyan/60;
+  }
+  .btn-ghost {
+    @apply px-3 py-1.5 text-sm text-white/80 border border-subtle rounded-xl
+           hover:border-neon-cyan/60 hover:text-white transition-all duration-200
+           focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neon-cyan/60;
+  }
+  .input-field {
+    @apply w-full bg-transparent border border-subtle rounded-xl px-3 py-2 text-sm
+           text-white placeholder:text-muted focus:outline-none focus:ring-2
+           focus:ring-neon-cyan/50 focus:border-neon-cyan/30;
+  }
+  .card {
+    @apply bg-surface border border-subtle rounded-xl overflow-hidden;
+  }
+  .card-interactive {
+    @apply card cursor-pointer transition-all duration-200
+           hover:border-neon-cyan/30 hover:shadow-neon-cyan
+           focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neon-cyan/60;
+  }
+  .chip {
+    @apply px-3 py-1 text-xs border border-subtle rounded-full text-muted
+           hover:border-neon-cyan/40 cursor-pointer transition-all duration-200
+           focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neon-cyan/60;
+  }
+  .chip-active {
+    @apply border-neon-cyan/60 text-white shadow-neon-cyan;
+  }
+  .panel {
+    @apply bg-surface border border-subtle;
+  }
+  .filter-tab {
+    @apply shrink-0 rounded-full border border-subtle px-3 py-1 text-xs text-muted
+           transition-all duration-200 hover:border-neon-cyan/40 hover:text-white
+           focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neon-cyan/60;
+  }
+  .filter-tab-active {
+    @apply border-neon-cyan/60 text-white bg-elevated shadow-neon-cyan;
+  }
+  .mode-picker {
+    @apply relative;
+  }
+  .mode-trigger {
+    @apply flex w-full items-center gap-3 rounded-xl border border-subtle bg-black px-3 py-2.5
+           text-left text-sm text-white transition-all duration-200 hover:border-neon-cyan/40
+           focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neon-cyan/60;
+  }
+  .mode-trigger-icon {
+    @apply flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-elevated text-neon-cyan;
+  }
+  .mode-trigger-label {
+    @apply flex-1 truncate font-medium;
+  }
+  .mode-trigger-chevron {
+    @apply h-4 w-4 shrink-0 text-muted transition-transform duration-200;
+  }
+  .mode-picker--open .mode-trigger-chevron {
+    transform: rotate(180deg);
+  }
+  .mode-menu {
+    @apply absolute left-0 right-0 top-full z-50 mt-1 max-h-[min(65vh,28rem)] overflow-y-auto rounded-xl border border-subtle
+           bg-black py-1 shadow-lg;
+  }
+  .mode-option {
+    @apply flex w-full items-center gap-3 px-3 py-2.5 text-left transition-all duration-200
+           hover:bg-elevated focus-visible:outline-none focus-visible:bg-elevated;
+  }
+  .mode-option-active {
+    @apply bg-elevated border-l-2 border-neon-cyan;
+  }
+  .mode-option-icon {
+    @apply flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-white/5 text-neon-cyan;
+  }
+  .mode-option-text {
+    @apply flex min-w-0 flex-col;
+  }
+  .mode-option-title {
+    @apply text-sm font-medium text-white;
+  }
+  .mode-option-desc {
+    @apply text-[11px] text-muted;
+  }
+  .mode-icon-generate::before { content: "✦"; font-size: 14px; }
+  .mode-icon-edit::before { content: "✎"; font-size: 14px; }
+  .mode-icon-bg::before { content: "◎"; font-size: 14px; }
+  .mode-icon-3d::before { content: "◆"; font-size: 14px; }
+  .mode-icon-upscale::before { content: "⬆"; font-size: 14px; }
+  .mode-icon-inpaint::before { content: "⌫"; font-size: 14px; }
+  .mode-icon-watermark::before { content: "◌"; font-size: 14px; }
+  .confirm-backdrop {
+    @apply bg-black/80 backdrop-blur-sm;
+  }
+  .confirm-dialog {
+    @apply border-neon-cyan/30;
+  }
+  .advanced-toggle {
+    @apply flex w-full items-center gap-2 text-xs text-muted transition-colors hover:text-neon-cyan
+           focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neon-cyan/60 rounded-lg;
+  }
+  .advanced-toggle--open .advanced-chevron {
+    transform: rotate(90deg);
+  }
+  .advanced-chevron {
+    @apply h-3.5 w-3.5 transition-transform duration-200;
+  }
+  .sr-only {
+    @apply absolute h-px w-px overflow-hidden whitespace-nowrap border-0 p-0;
+    clip: rect(0, 0, 0, 0);
+    margin: -1px;
+  }
+  .panel-sheet {
+    @apply fixed inset-x-0 bottom-0 z-40 flex w-full max-h-[70vh] min-h-0 translate-y-full flex-col
+           rounded-t-2xl border-t border-subtle bg-surface
+           transition-transform duration-200 ease-out
+           md:relative md:inset-auto md:z-auto md:h-full md:max-h-none md:w-80 md:translate-y-0
+           md:rounded-none md:border-l md:border-t-0;
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+  .panel-sheet.sheet-open {
+    @apply translate-y-0;
+  }
+  .sheet-backdrop {
+    @apply fixed inset-0 z-30 bg-black/60 backdrop-blur-sm md:hidden;
+  }
+  .sheet-handle {
+    @apply mx-auto mt-2 h-1 w-10 shrink-0 rounded-full bg-subtle md:hidden;
+  }
+  .sheet-fab {
+    @apply fixed right-4 z-50 flex h-12 min-h-[48px] items-center rounded-full border border-neon-magenta
+           bg-elevated px-4 text-sm font-medium shadow-neon-magenta transition-all duration-200
+           hover:scale-[1.02] md:hidden
+           focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neon-cyan/60;
+    bottom: calc(1rem + env(safe-area-inset-bottom));
+  }
+  .sheet-footer {
+    @apply sticky bottom-0 shrink-0 border-t border-subtle bg-surface p-4;
+    padding-bottom: max(1rem, env(safe-area-inset-bottom));
+  }
+  .card-action {
+    @apply inline-flex min-h-8 min-w-8 items-center justify-center rounded-lg px-2 text-[11px]
+           transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neon-cyan/60;
+  }
+  .card-actions {
+    @apply mt-1 flex flex-wrap gap-1 opacity-100;
+  }
+  @media (min-width: 768px) {
+    .card-actions {
+      @apply opacity-0 transition-opacity duration-200;
+    }
+    .card-interactive:hover .card-actions,
+    .card-interactive:focus-within .card-actions {
+      @apply opacity-100;
+    }
+  }
+  .bg-checkerboard {
+    background-color: #141414;
+    background-image:
+      linear-gradient(45deg, #1f1f1f 25%, transparent 25%),
+      linear-gradient(-45deg, #1f1f1f 25%, transparent 25%),
+      linear-gradient(45deg, transparent 75%, #1f1f1f 75%),
+      linear-gradient(-45deg, transparent 75%, #1f1f1f 75%);
+    background-size: 16px 16px;
+    background-position: 0 0, 0 8px, 8px -8px, -8px 0;
+  }
+}
+
+@layer utilities {
+  .scrollbar-thin::-webkit-scrollbar {
+    width: 6px;
+    height: 6px;
+  }
+  .scrollbar-thin::-webkit-scrollbar-track {
+    background: #0a0a0a;
+  }
+  .scrollbar-thin::-webkit-scrollbar-thumb {
+    background: #262626;
+    border-radius: 3px;
+  }
+}
+
+@media (min-width: 768px) {
+  .panel-sheet {
+    transform: none;
+  }
+}

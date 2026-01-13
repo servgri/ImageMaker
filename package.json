@@ -1,0 +1,11 @@
+{
+  "name": "imagestudio",
+  "private": true,
+  "scripts": {
+    "build:css": "tailwindcss -i app/static/src/input.css -o app/static/css/studio.css --minify",
+    "watch:css": "tailwindcss -i app/static/src/input.css -o app/static/css/studio.css --watch"
+  },
+  "devDependencies": {
+    "tailwindcss": "^3.4.17"
+  }
+}
