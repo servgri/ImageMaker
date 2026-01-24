@@ -1,0 +1,253 @@
+{% extends "base.html" %}
+
+{% block title %}ImageStudio{% endblock %}
+
+{% block head %}
+<script type="module" src="https://ajax.googleapis.com/ajax/libs/model-viewer/3.5.0/model-viewer.min.js"></script>
+{% endblock %}
+
+{% block body %}
+<div id="app" class="h-screen h-dvh flex flex-col overflow-hidden" data-project-id="{{ project.id }}">
+  <header class="flex shrink-0 items-center gap-2 border-b border-subtle px-3 md:h-12 md:gap-4 md:px-4">
+    <span class="shrink-0 py-3 text-sm font-medium tracking-tight whitespace-nowrap">
+      <span class="text-neon-cyan">Image</span>Studio
+    </span>
+    <div id="filter-tabs" class="flex min-w-0 flex-1 items-center gap-1 overflow-x-auto scrollbar-thin py-2 md:justify-center">
+      <button type="button" data-filter="all" class="filter-tab filter-tab-active">Все</button>
+      <button type="button" data-filter="text-to-image" class="filter-tab">Генерация</button>
+      <button type="button" data-filter="edit-image" class="filter-tab">Редактирование</button>
+      <button type="button" data-filter="remove-bg" class="filter-tab">Фон</button>
+      <button type="button" data-filter="inpaint-image" class="filter-tab">Объект</button>
+      <button type="button" data-filter="watermark-image" class="filter-tab">Водяной знак</button>
+      <button type="button" data-filter="photo-to-3d" class="filter-tab">3D</button>
+      <button type="button" data-filter="upscale-image" class="filter-tab">Увеличение</button>
+    </div>
+    <div id="progress-bar" class="hidden w-16 shrink-0 md:w-40" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" aria-label="Прогресс">
+      <div class="h-0.5 overflow-hidden rounded-full bg-subtle">
+        <div id="progress-fill" class="h-full bg-neon-cyan shadow-neon-cyan transition-all duration-300" style="width:0%"></div>
+      </div>
+      <p id="progress-msg" class="mt-1 hidden truncate text-center text-[10px] text-muted md:block"></p>
+    </div>
+  </header>
+
+  <div id="toast-container" class="fixed left-3 right-3 top-14 z-[80] flex max-w-sm flex-col gap-2 md:left-4 md:right-auto md:w-80"></div>
+
+  <div class="relative flex min-h-0 flex-1 overflow-hidden">
+    <main class="flex min-w-0 flex-1 flex-col overflow-hidden bg-base">
+      <div id="canvas-area" class="flex-1 overflow-y-auto scrollbar-thin p-3 pb-24 md:p-6">
+        <div id="empty-state" class="flex min-h-[55vh] flex-col items-center justify-center gap-4 px-6">
+          <p id="empty-state-text" class="max-w-sm text-center text-sm leading-relaxed text-muted">Опишите сцену или загрузите фото — результаты появятся здесь</p>
+          <button id="empty-show-all" type="button" class="btn-ghost hidden text-xs">Показать все</button>
+        </div>
+        <div id="gallery" class="hidden grid grid-cols-2 gap-3 md:grid-cols-3 md:gap-4 lg:grid-cols-4"></div>
+      </div>
+    </main>
+
+    <div id="sheet-backdrop" class="sheet-backdrop hidden" hidden></div>
+
+    <aside id="right-panel" class="panel-sheet">
+      <div class="sheet-handle" aria-hidden="true"></div>
+      <div class="flex items-center justify-between border-b border-subtle px-4 py-3">
+        <span class="text-xs uppercase tracking-wider text-muted">Параметры</span>
+        <button id="close-sheet" type="button" class="flex h-8 w-8 min-h-8 min-w-8 items-center justify-center rounded-xl text-muted transition-colors hover:bg-white/5 hover:text-white md:hidden" aria-label="Закрыть">×</button>
+      </div>
+
+      <div class="border-b border-subtle px-4 py-3">
+        <div class="mode-picker" id="mode-picker">
+          <label class="text-xs uppercase tracking-wider text-muted">Режим</label>
+          <button type="button" id="mode-trigger" class="mode-trigger mt-1" aria-haspopup="listbox" aria-expanded="false">
+            <span class="mode-trigger-icon mode-icon-generate" id="mode-trigger-icon"></span>
+            <span class="mode-trigger-label" id="mode-trigger-label">Генерация</span>
+            <svg class="mode-trigger-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 9l6 6 6-6"/></svg>
+          </button>
+          <div id="mode-menu" class="mode-menu hidden" role="listbox">
+            <button type="button" class="mode-option mode-option-active" data-mode="text-to-image" role="option">
+              <span class="mode-option-icon mode-icon-generate"></span>
+              <span class="mode-option-text"><span class="mode-option-title">Генерация</span><span class="mode-option-desc">Изображение по текстовому запросу</span></span>
+            </button>
+            <button type="button" class="mode-option" data-mode="edit-image" role="option">
+              <span class="mode-option-icon mode-icon-edit"></span>
+              <span class="mode-option-text"><span class="mode-option-title">Редактирование</span><span class="mode-option-desc">Правка фото по запросу</span></span>
+            </button>
+            <button type="button" class="mode-option" data-mode="remove-bg" role="option">
+              <span class="mode-option-icon mode-icon-bg"></span>
+              <span class="mode-option-text"><span class="mode-option-title">Удалить фон</span><span class="mode-option-desc">PNG с прозрачностью</span></span>
+            </button>
+            <button type="button" class="mode-option" data-mode="inpaint-image" role="option">
+              <span class="mode-option-icon mode-icon-inpaint"></span>
+              <span class="mode-option-text"><span class="mode-option-title">Удалить объект</span><span class="mode-option-desc">Нужна маска области</span></span>
+            </button>
+            <button type="button" class="mode-option" data-mode="watermark-image" role="option">
+              <span class="mode-option-icon mode-icon-watermark"></span>
+              <span class="mode-option-text"><span class="mode-option-title">Убрать водяной знак</span><span class="mode-option-desc">Маска по желанию</span></span>
+            </button>
+            <button type="button" class="mode-option" data-mode="photo-to-3d" role="option">
+              <span class="mode-option-icon mode-icon-3d"></span>
+              <span class="mode-option-text"><span class="mode-option-title">3D-модель</span><span class="mode-option-desc">Сборка модели из фото</span></span>
+            </button>
+            <div class="mx-3 my-1 border-t border-subtle"></div>
+            <p class="px-3 py-1 text-[10px] uppercase tracking-wider text-muted">Дополнительно</p>
+            <button type="button" class="mode-option" data-mode="upscale-image" role="option">
+              <span class="mode-option-icon mode-icon-upscale"></span>
+              <span class="mode-option-text"><span class="mode-option-title">Увеличить</span><span class="mode-option-desc">Масштаб 2× или 4×</span></span>
+            </button>
+          </div>
+          <select id="mode-select" class="sr-only" tabindex="-1" aria-hidden="true">
+            <option value="text-to-image" selected>Генерация</option>
+            <option value="edit-image">Редактирование</option>
+            <option value="remove-bg">Удалить фон</option>
+            <option value="inpaint-image">Удалить объект</option>
+            <option value="watermark-image">Убрать водяной знак</option>
+            <option value="photo-to-3d">3D-модель</option>
+            <option value="upscale-image">Увеличить</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="min-h-0 flex-1 space-y-4 overflow-y-auto scrollbar-thin p-4">
+        <div id="prompt-section">
+          <label class="text-xs uppercase tracking-wider text-muted" for="prompt">Запрос</label>
+          <textarea id="prompt" rows="4" placeholder="Опишите сцену: свет, стиль, композиция…" class="input-field mt-1 resize-none"></textarea>
+        </div>
+        <div id="negative-section">
+          <label class="text-xs uppercase tracking-wider text-muted" for="negative-prompt">Негативный запрос</label>
+          <p class="mt-0.5 text-[10px] text-muted">Что исключить из результата</p>
+          <textarea id="negative-prompt" rows="2" placeholder="Чего избегать…" class="input-field mt-1 resize-none"></textarea>
+        </div>
+
+        <div id="options-size" class="space-y-2">
+          <span class="text-xs uppercase tracking-wider text-muted">Размер</span>
+          <div class="flex gap-2">
+            <button type="button" data-size="1024" class="chip chip-active">1024</button>
+            <button type="button" data-size="768" class="chip">768</button>
+          </div>
+        </div>
+
+        <div id="upload-section" class="hidden">
+          <span class="text-xs uppercase tracking-wider text-muted">Фото</span>
+          <label id="drop-zone" for="file-input" class="mt-1 block cursor-pointer rounded-xl border border-dashed border-subtle p-5 text-center transition-all duration-200 hover:border-neon-cyan/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neon-cyan/60">
+            <p class="text-xs text-muted" data-drop-hint>Перетащите фото или нажмите, чтобы выбрать</p>
+            <input type="file" id="file-input" accept="image/*" class="sr-only">
+          </label>
+          <div id="source-preview-wrap" class="mt-2 hidden overflow-hidden rounded-xl">
+            <img id="source-preview" class="mx-auto max-h-32 w-full object-contain" alt="Исходное фото">
+          </div>
+        </div>
+
+        <div id="options-upscale" class="hidden space-y-2">
+          <span class="text-xs uppercase tracking-wider text-muted">Масштаб</span>
+          <div class="flex gap-2">
+            <button type="button" data-scale="2" class="chip">2×</button>
+            <button type="button" data-scale="4" class="chip chip-active">4×</button>
+          </div>
+        </div>
+
+        <div id="mask-section" class="hidden space-y-2">
+          <label class="text-xs uppercase tracking-wider text-muted" id="mask-label">Область — закрасьте или выделите</label>
+          <div id="mask-editor-root"></div>
+        </div>
+
+        <div id="options-3d" class="hidden space-y-3">
+          <label class="flex cursor-pointer items-center gap-2 text-sm">
+            <input type="checkbox" id="remove-bg" checked class="accent-neon-cyan">
+            <span>Убрать фон перед 3D</span>
+          </label>
+          <p class="text-[11px] text-muted">Можно выделить область маской — в 3D уйдёт только она.</p>
+        </div>
+
+        <div id="advanced-wrap">
+          <button type="button" id="toggle-advanced" class="advanced-toggle">
+            <svg class="advanced-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 18l6-6-6-6"/></svg>
+            <span>Дополнительно</span>
+          </button>
+          <div id="params-section" class="advanced-panel hidden">
+            <div class="mt-2 grid grid-cols-2 gap-3">
+              <div id="param-steps"><label class="text-xs text-muted" for="steps">Шаги</label><input type="number" id="steps" value="28" min="1" max="100" class="input-field mt-1"></div>
+              <div id="param-guidance">
+                <label class="text-xs text-muted" for="guidance">Guidance</label>
+                <p class="text-[10px] text-muted">Сила следования запросу</p>
+                <input type="number" id="guidance" value="7.5" min="1" max="20" step="0.5" class="input-field mt-1">
+              </div>
+              <div class="col-span-2">
+                <label class="text-xs text-muted" for="seed">Seed</label>
+                <p class="text-[10px] text-muted">Пусто — случайное значение</p>
+                <input type="number" id="seed" placeholder="случайно" class="input-field mt-1">
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div>
+          <button type="button" id="toggle-ingredients" class="text-xs text-neon-cyan transition-colors hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neon-cyan/60 rounded">Референсы</button>
+          <div id="ingredients-drawer" class="mt-2 hidden grid max-h-32 grid-cols-3 gap-2 overflow-y-auto scrollbar-thin"></div>
+        </div>
+      </div>
+
+      <div class="sheet-footer">
+        <button id="generate-btn" type="button" class="btn-primary w-full text-sm">Сгенерировать</button>
+      </div>
+    </aside>
+  </div>
+
+  <button id="sheet-toggle" type="button" class="sheet-fab">Параметры</button>
+
+  <div id="preview-modal" class="hidden fixed inset-0 z-[60] bg-black/80 backdrop-blur-sm" role="dialog" aria-modal="true" aria-labelledby="preview-title" aria-hidden="true">
+    <div class="card absolute inset-2 flex flex-col overflow-hidden rounded-2xl md:inset-8">
+      <div class="flex items-center justify-between border-b border-subtle px-4 py-3">
+        <div class="min-w-0 pr-4">
+          <p id="preview-title" class="truncate text-sm font-medium">Просмотр</p>
+          <p id="preview-meta" class="text-xs text-muted"></p>
+        </div>
+        <button id="close-preview" type="button" class="flex h-8 w-8 min-h-8 min-w-8 shrink-0 items-center justify-center rounded-full text-muted transition-colors hover:bg-white/10 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neon-cyan/60" aria-label="Закрыть">×</button>
+      </div>
+      <div class="grid min-h-0 flex-1 grid-cols-1 lg:grid-cols-[1fr_320px]">
+        <div id="preview-media" class="relative flex min-h-[220px] items-center justify-center bg-black/40 p-4 lg:min-h-0"></div>
+        <div class="flex flex-col gap-4 overflow-y-auto border-t border-subtle p-4 scrollbar-thin lg:border-l lg:border-t-0">
+          <div>
+            <label class="text-xs uppercase tracking-wider text-muted" for="preview-prompt">Запрос</label>
+            <textarea id="preview-prompt" rows="5" class="input-field mt-1 resize-none"></textarea>
+          </div>
+          <div>
+            <label class="text-xs uppercase tracking-wider text-muted" for="preview-negative">Негативный запрос</label>
+            <textarea id="preview-negative" rows="2" class="input-field mt-1 resize-none"></textarea>
+          </div>
+          <div id="preview-actions-image" class="grid grid-cols-2 gap-2">
+            <button type="button" data-preview-action="edit" class="btn-ghost text-xs">Исправить</button>
+            <button type="button" data-preview-action="remove-bg" class="btn-ghost text-xs">Удалить фон</button>
+            <button type="button" data-preview-action="remove-object" class="btn-ghost text-xs">Удалить объект</button>
+            <button type="button" data-preview-action="remove-watermark" class="btn-ghost text-xs">Убрать водяной знак</button>
+            <button type="button" data-preview-action="to3d" class="btn-ghost text-xs">Собрать 3D</button>
+            <button type="button" data-preview-action="upscale" class="btn-ghost text-xs">Увеличить</button>
+            <button type="button" data-preview-action="ingredient" class="btn-ghost col-span-2 text-xs">В референсы</button>
+          </div>
+          <div id="preview-actions-3d" class="hidden grid grid-cols-2 gap-2">
+            <a id="preview-dl-glb" href="#" target="_blank" rel="noopener noreferrer" class="btn-ghost text-center text-xs">Скачать GLB</a>
+            <a id="preview-dl-fbx" href="#" target="_blank" rel="noopener noreferrer" class="btn-ghost text-center text-xs">Скачать FBX</a>
+            <a id="preview-dl-obj" href="#" target="_blank" rel="noopener noreferrer" class="btn-ghost col-span-2 text-center text-xs">Скачать OBJ</a>
+          </div>
+          <a id="preview-download" href="#" target="_blank" rel="noopener noreferrer" class="btn-ghost text-center text-xs">Скачать</a>
+          <p id="preview-status" class="text-xs text-muted"></p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="confirm-modal" class="confirm-backdrop hidden fixed inset-0 z-[70] flex items-center justify-center bg-black/80 p-4 backdrop-blur-sm" role="dialog" aria-modal="true" aria-labelledby="confirm-title" aria-hidden="true">
+    <div class="confirm-dialog card w-full max-w-sm rounded-2xl p-5 shadow-neon-cyan">
+      <p id="confirm-title" class="text-sm font-medium">Удалить результат?</p>
+      <p id="confirm-message" class="mt-2 text-sm text-muted"></p>
+      <div class="mt-5 flex justify-end gap-2">
+        <button type="button" id="confirm-cancel" class="btn-ghost text-xs">Отмена</button>
+        <button type="button" id="confirm-ok" class="btn-primary text-xs">Удалить</button>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/ui-dialogs.js') }}"></script>
+<script src="{{ url_for('static', filename='js/mask-editor.js') }}"></script>
+<script src="{{ url_for('static', filename='js/sse.js') }}"></script>
+<script src="{{ url_for('static', filename='js/studio.js') }}"></script>
+{% endblock %}
